@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Шагоход — мультяшный шагомер</title>
+<meta name="claude:search" content="Мультяшный шагомер для телефона. Считает шаги датчиком движения, переводит их в километры по вашему росту и показывает, до каких мест вы могли бы дойти за неделю, месяц и год. Можно выбрать страну-цель с флагом и символом, включить GPS, ночной режим и сменить цветовую палитру. Похоже на Pacer и Pokémon Go.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4fd1a5">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff3d6;--card:#fff;--ink:#2b2140;--mut:#7b6f96;--p:#4fd1a5;--p2:#ffd166;--on:#2b2140;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1730;--card:#2a2547;--ink:#f6f0ff;--mut:#a79ec4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1730;--card:#2a2547;--ink:#f6f0ff;--mut:#a79ec4;color-scheme:dark}
+:root[data-pal="berry"]{--p:#ff7aa8;--p2:#ffe08a}
+:root[data-pal="lilac"]{--p:#a78bfa;--p2:#8be9fd}
+:root[data-pal="sun"]{--p:#ffa94d;--p2:#ffe066}
+:root[data-pal="ocean"]{--p:#4cc9f0;--p2:#b8f2a6}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Nunito","Trebuchet MS",system-ui,sans-serif;font-weight:700;-webkit-tap-highlight-color:transparent}
+#v{max-width:520px;margin:0 auto;padding:14px 14px 96px}
+h1{font-weight:900;font-size:28px;margin:6px 0 14px;text-align:center}
+h2{font-weight:900;font-size:20px;margin:0 0 8px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:16px;margin-bottom:18px}
+.big{font-size:44px;font-weight:900;line-height:1}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.btn{font:inherit;font-weight:900;font-size:17px;color:var(--on);background:var(--p);border:3px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:12px 14px;cursor:pointer;min-width:90px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.alt{background:var(--p2)}
+.stat{background:var(--p2);color:var(--on);border:3px solid var(--ink);border-radius:18px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:900}
+.ring{display:block;margin:0 auto;width:230px;height:230px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.shoe{font-size:46px}
+.walk .shoe{animation:hop .5s infinite alternate ease-in-out}
+@keyframes hop{to{transform:translateY(-8px) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.walk .shoe{animation:none}}
+.bar{height:22px;background:var(--bg);border:3px solid var(--ink);border-radius:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--p);border-right:3px solid var(--ink);box-sizing:border-box}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ct{background:var(--card);border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 8px;text-align:center;cursor:pointer;font:inherit;color:var(--ink)}
+.ct.sel{background:var(--p);color:var(--on)}
+.ct .f{font-size:50px;line-height:1.1}.ct .s{font-size:30px}
+.bubble{background:var(--p2);color:var(--on);border:3px solid var(--ink);border-radius:22px;padding:14px;position:relative;font-size:17px;line-height:1.35}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;font:inherit;font-weight:900;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:8px 2px;cursor:pointer}
+.tabs button.on{background:var(--p);color:var(--on)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:110px}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut)}
+.chart i{width:100%;background:var(--p);border:3px solid var(--ink);border-radius:8px 8px 0 0;min-height:4px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}
+input[type=search]{font:inherit;font-weight:800;width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;border:3px solid var(--ink);border-radius:16px;background:var(--card);color:var(--ink)}
+input[type=number]{font:inherit;font-weight:800;width:90px;padding:8px;border:3px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);text-align:center}
+.sw{display:flex;gap:10px}.sw button{width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);cursor:pointer}
+.sw button.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.tog{width:56px;height:32px;border-radius:20px;border:3px solid var(--ink);background:var(--bg);position:relative;cursor:pointer;padding:0}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:left .15s}
+.tog.on{background:var(--p)}.tog.on::after{left:26px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:3px solid var(--ink)}
+nav button{flex:1;max-width:120px;font:inherit;font-weight:900;font-size:13px;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:6px 2px;cursor:pointer}
+nav button span{display:block;font-size:22px}
+nav button.on{background:var(--p);color:var(--on)}
+</style>
+</head>
+<body>
+<div id="v"></div>
+<nav id="nav"></nav>
+<script>
+var C=("it:Италия:🍕:Пицца:1200;fr:Франция:🗼:Эйфелева башня:1000;jp:Япония:🗻:Фудзи:3000;eg:Египет:🔺:Пирамиды:1100;br:Бразилия:🦜:Попугай ара:4300;us:США:🗽:Статуя Свободы:4600;cn:Китай:🐼:Панда:5000;in:Индия:🕌:Тадж-Махал:3200;au:Австралия:🦘:Кенгуру:4000;ru:Россия:🪆:Матрёшка:9000;kz:Казахстан:🦅:Беркут:3000;de:Германия:🥨:Крендель:900;gb:Великобритания:🕰️:Биг-Бен:1000;tr:Турция:🧿:Назар:1600;mx:Мексика:🌮:Тако:3200;gr:Греция:🏛️:Парфенон:700;es:Испания:💃:Фламенко:1000;ca:Канада:🍁:Кленовый лист:5500;dz:Алжир:🐪:Верблюд:2000;ao:Ангола:🦌:Антилопа паланка:1300;bj:Бенин:🥁:Барабан:700;bw:Ботсвана:🐘:Слон:1100;bf:Буркина-Фасо:🐎:Конь:900;bi:Бурунди:🥁:Барабан:260;cv:Кабо-Верде:🏝️:Остров:200;cm:Камерун:🦁:Лев:1200;cf:ЦАР:🐘:Слон:1400;td:Чад:🐪:Верблюд:1700;km:Коморы:🌙:Полумесяц:60;cg:Конго:🦍:Горилла:1200;cd:ДР Конго:🦓:Окапи:2200;ci:Кот-д’Ивуар:🐘:Слон:600;dj:Джибути:🏜️:Озеро Ассаль:200;gq:Экваториальная Гвинея:🌴:Пальма:300;er:Эритрея:🐪:Верблюд:1000;sz:Эсватини:🛡️:Щит:200;et:Эфиопия:☕:Кофе:1600;ga:Габон:🦍:Горилла:700;gm:Гамбия:🐟:Река Гамбия:350;gh:Гана:🍫:Какао:670;gn:Гвинея:🥁:Барабан:800;gw:Гвинея-Бисау:🌰:Кешью:350;ke:Кения:🦁:Лев:1000;ls:Лесото:🎩:Шляпа басуто:200;lr:Либерия:🌴:Пальма:500;ly:Ливия:🏜️:Сахара:1700;mg:Мадагаскар:🐒:Лемур:1600;mw:Малави:🌅:Озеро Малави:850;ml:Мали:🕌:Мечеть Дженне:1700;mr:Мавритания:🐪:Верблюд:1600;mu:Маврикий:🦤:Дронт:60;ma:Марокко:🕌:Мечеть:1000;mz:Мозамбик:🏖️:Побережье:2000;na:Намибия:🏜️:Дюны:1300;ne:Нигер:🐪:Верблюд:1500;ng:Нигерия:🥁:Барабан:1300;rw:Руанда:🦍:Горилла:250;st:Сан-Томе и Принсипи:🍫:Какао:60;sn:Сенегал:🦁:Лев:600;sc:Сейшелы:🐢:Черепаха:50;sl:Сьерра-Леоне:💎:Алмаз:350;so:Сомали:🐪:Верблюд:1800;za:ЮАР:🦏:Носорог:1600;ss:Южный Судан:🐘:Слон:1000;sd:Судан:🔺:Пирамиды Мероэ:1800;tz:Танзания:🏔️:Килиманджаро:1200;tg:Того:🥁:Барабан:600;tn:Тунис:🏛️:Карфаген:800;ug:Уганда:🦍:Горилла:650;zm:Замбия:🌊:Водопад Виктория:1000;zw:Зимбабве:🦅:Птица Зимбабве:800;af:Афганистан:🏔️:Горы:1300;am:Армения:🍑:Абрикос:360;az:Азербайджан:🔥:Огонь:400;bh:Бахрейн:🦪:Жемчуг:50;bd:Бангладеш:🐅:Бенгальский тигр:800;bt:Бутан:🐉:Дракон:300;bn:Бруней:🕌:Мечеть:100;kh:Камбоджа:🛕:Ангкор-Ват:600;ge:Грузия:🍷:Вино:450;id:Индонезия:🌋:Вулкан:5100;ir:Иран:🐈:Персидская кошка:2300;iq:Ирак:🌴:Пальма:1100;il:Израиль:✡️:Звезда Давида:470;jo:Иордания:🏛️:Петра:400;kw:Кувейт:🗼:Башни:200;kg:Киргизия:🐎:Конь:900;la:Лаос:🐘:Слон:1100;lb:Ливан:🌲:Кедр:220;my:Малайзия:🏙️:Башни Петронас:1500;mv:Мальдивы:🏝️:Атолл:820;mn:Монголия:🐎:Конь:2400;mm:Мьянма:🛕:Пагода:2200;np:Непал:🏔️:Эверест:880;kp:КНДР:🗻:Пэктусан:700;om:Оман:🗡️:Хинджар:900;pk:Пакистан:🌙:Полумесяц:1700;ps:Палестина:🫒:Олива:130;ph:Филиппины:🏝️:Острова:1850;qa:Катар:🦅:Сокол:180;sa:Саудовская Аравия:🐪:Верблюд:2000;sg:Сингапур:🦁:Мерлайон:50;kr:Южная Корея:🍲:Кимчи:500;lk:Шри-Ланка:🍵:Чай:440;sy:Сирия:🏛️:Пальмира:700;tj:Таджикистан:🏔️:Горы Памира:700;th:Таиланд:🐘:Слон:1700;tl:Тимор-Лесте:🐊:Крокодил:250;tm:Туркменистан:🐎:Ахалтекинец:1100;ae:ОАЭ:🏙️:Бурдж-Халифа:600;uz:Узбекистан:🕌:Регистан:1400;vn:Вьетнам:🍜:Фо:1650;ye:Йемен:☕:Кофе:1000;cy:Кипр:🏺:Амфора:240;al:Албания:🦅:Орёл:340;ad:Андорра:⛷️:Лыжи:30;at:Австрия:🎻:Скрипка:560;by:Беларусь:🦬:Зубр:560;be:Бельгия:🧇:Вафли:280;ba:Босния и Герцеговина:🌉:Старый мост:320;bg:Болгария:🌹:Роза:500;hr:Хорватия:🏖️:Адриатика:600;cz:Чехия:🍺:Пиво:500;dk:Дания:🧜:Русалочка:450;ee:Эстония:🏰:Старый Таллин:350;fi:Финляндия:🧖:Сауна:1160;hu:Венгрия:🌶️:Паприка:520;is:Исландия:🌋:Вулкан:500;ie:Ирландия:☘️:Клевер:480;lv:Латвия:🎶:Праздник песни:450;li:Лихтенштейн:🏰:Замок Вадуц:25;lt:Литва:🏰:Тракайский замок:370;lu:Люксембург:🏰:Замок:80;mt:Мальта:✝️:Мальтийский крест:27;md:Молдавия:🍇:Виноград:350;mc:Монако:🏎️:Гран-при:3;me:Черногория:⛰️:Горы:200;nl:Нидерланды:🌷:Тюльпан:300;mk:Северная Македония:🌊:Озеро Охрид:200;no:Норвегия:🛶:Фьорды:1750;pl:Польша:🥟:Пироги:700;pt:Португалия:🐓:Петух Барселуша:560;ro:Румыния:🧛:Дракула:700;sm:Сан-Марино:🏰:Три башни:15;rs:Сербия:🏞️:Дунай:500;sk:Словакия:🏰:Братиславский град:430;si:Словения:🐎:Липицанер:250;se:Швеция:🫎:Лось:1570;ch:Швейцария:🧀:Сыр:350;ua:Украина:🌻:Подсолнух:1300;va:Ватикан:⛪:Собор Св. Петра:1;ag:Антигуа и Барбуда:🏝️:Пляж:25;ar:Аргентина:💃:Танго:3700;bs:Багамы:🐚:Раковина:800;bb:Барбадос:🍹:Ром:34;bz:Белиз:🦜:Тукан:280;bo:Боливия:🦙:Лама:1500;cl:Чили:🍷:Вино:4300;co:Колумбия:☕:Кофе:1500;cr:Коста-Рика:🐸:Лягушка:400;cu:Куба:🚬:Сигара:1250;dm:Доминика:🦜:Попугай сисеру:47;do:Доминиканская Республика:🏖️:Пляж:390;ec:Эквадор:🍌:Банан:700;sv:Сальвадор:🌋:Вулкан:270;gd:Гренада:🥜:Мускатный орех:34;gt:Гватемала:🦚:Кетцаль:400;gy:Гайана:🐆:Ягуар:800;ht:Гаити:🥁:Барабан:480;hn:Гондурас:🦜:Ара:600;jm:Ямайка:🎶:Регги:235;ni:Никарагуа:🌋:Вулкан:470;pa:Панама:🚢:Канал:700;py:Парагвай:🎼:Арфа:800;pe:Перу:🦙:Лама:1500;kn:Сент-Китс и Невис:🌋:Вулкан:37;lc:Сент-Люсия:🏝️:Питоны:45;vc:Сент-Винсент и Гренадины:🌋:Вулкан:40;sr:Суринам:🌴:Тропики:600;tt:Тринидад и Тобаго:🥁:Стальной барабан:140;uy:Уругвай:🧉:Мате:500;ve:Венесуэла:💧:Водопад Анхель:1500;fj:Фиджи:🏝️:Лагуна:200;ki:Кирибати:🌴:Атолл:60;mh:Маршалловы Острова:🌴:Атолл:200;fm:Микронезия:🏝️:Остров:100;nr:Науру:🏝️:Остров:6;nz:Новая Зеландия:🥝:Киви:1600;pw:Палау:🐠:Рыбка:40;pg:Папуа-Новая Гвинея:🦜:Райская птица:1200;ws:Самоа:🌺:Гибискус:80;sb:Соломоновы Острова:🐚:Раковина:1200;to:Тонга:🐋:Кит:60;tv:Тувалу:🌴:Атолл:25;vu:Вануату:🌋:Вулкан:800").split(";").map(function(x){var p=x.split(":"),f=String.fromCodePoint.apply(null,p[0].toUpperCase().split("").map(function(c){return 127397+c.charCodeAt(0)}));return[p[0],f,p[1],p[2],p[3],+p[4]]}).sort(function(a,b){return a[2].localeCompare(b[2],"ru")});
+var R=[[55,"Вены","Братиславы"],[190,"Рима","Неаполя"],[340,"Парижа","Лондона"],[450,"Стамбула","Анкары"],[620,"Мадрида","Барселоны"],[700,"Москвы","Санкт-Петербурга"],[930,"Лондона","Берлина"],[1100,"Рима","Парижа"],[1600,"Москвы","Берлина"],[2500,"Парижа","Москвы"],[4000,"Нью-Йорка","Лос-Анджелеса"],[5600,"Лондона","Нью-Йорка"],[7500,"Москвы","Токио"],[10800,"Нью-Йорка","Токио"],[17000,"Лондона","Сиднея"]];
+var PAL=[["mint","#4fd1a5"],["berry","#ff7aa8"],["lilac","#a78bfa"],["sun","#ffa94d"],["ocean","#4cc9f0"]];
+var D={h:170,goal:10000,pal:"mint",mode:"auto",gps:false,cc:"it",days:{}};
+var evN=0,lv=0,S=D,tab="today",per=7,run=false,sensorOk=false,msg="Нажми «Старт», чтобы начать считать шаги",wl=null,lastT=0,sm=9.8,base=9.8,pos=null,wid=null;
+try{S=Object.assign({},D,JSON.parse(localStorage.getItem("shagoxod")||"{}"))}catch(e){S=D}
+function save(){try{localStorage.setItem("shagoxod",JSON.stringify(S))}catch(e){}}
+function $(s){return document.querySelector(s)}
+function key(i){return new Date(Date.now()-(i||0)*864e5).toLocaleDateString("sv")}
+function day(k){k=k||key();return S.days[k]||(S.days[k]={s:0,d:0,g:0})}
+function stride(){return S.h*0.415/100}
+function km(d){return((S.gps&&d.g>50)?d.g:d.d)/1000}
+function sum(n){var s=0,k=0,i,d,a;if(n==0){a=Object.values(S.days);}else{a=[];for(i=0;i<n;i++){d=S.days[key(i)];if(d)a.push(d)}}a.forEach(function(d){s+=d.s;k+=km(d)});return{s:s,k:k}}
+function fmt(n,f){return Number(n).toLocaleString("ru-RU",{maximumFractionDigits:f||0})}
+function theme(){var r=document.documentElement;r.dataset.pal=S.pal;if(S.mode=="auto")r.removeAttribute("data-theme");else r.dataset.theme=S.mode}
+function add(n){var d=day();d.s+=n;d.d+=n*stride();save();if(tab=="today")render()}
+function onMotion(e){evN++;var a=e.accelerationIncludingGravity||e.acceleration;if(!a||a.x==null)return;sensorOk=true;var m=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z),t=Date.now();lv=m;if(!run)return;sm=sm*0.7+m*0.3;base=base*0.97+sm*0.03;if(sm-base>0.7&&t-lastT>280){lastT=t;add(1)}}
+async function start(){
+if(run){stop();return}
+try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission=="function"){var r=await DeviceMotionEvent.requestPermission();if(r!="granted"){msg="Нет доступа к датчикам. Разреши его в настройках браузера.";render();return}}}catch(e){}
+window.addEventListener("devicemotion",onMotion);run=true;sensorOk=false;msg="Идём! Держи экран включённым и телефон в кармане или в руке.";
+try{if(navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}
+if(S.gps)gpsOn();
+setTimeout(function(){if(run&&!sensorOk){msg="Датчик движения не отвечает. Открой ссылку в Safari или Chrome, а шаги можно добавлять кнопкой +100.";render()}},3500);
+render()}
+function stop(){run=false;window.removeEventListener("devicemotion",onMotion);if(wl){try{wl.release()}catch(e){}wl=null}gpsOff();msg="Пауза. Шаги сохранены.";render()}
+function gpsOn(){if(!navigator.geolocation){msg="GPS недоступен на этом устройстве";return}pos=null;wid=navigator.geolocation.watchPosition(function(p){if(p.coords.accuracy>35)return;var q=[p.coords.latitude,p.coords.longitude];if(pos){var m=hav(pos,q);if(m>3&&m<120){day().g+=m;save();if(tab=="today")render()}else if(m>=120){}}pos=q},function(){msg="Не удалось получить GPS. Проверь разрешение на геолокацию.";render()},{enableHighAccuracy:true,maximumAge:2000})}
+function gpsOff(){if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}pos=null}
+function hav(a,b){var r=Math.PI/180,x=(b[0]-a[0])*r,y=(b[1]-a[1])*r,h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(y/2)*Math.sin(y/2);return 12742000*Math.asin(Math.sqrt(h))}
+function route(k){if(k>=40075)return"Ты обошёл Землю по экватору "+fmt(k/40075,1)+" раз! 🌍";var r=null;R.forEach(function(x){if(k>=x[0])r=x});if(!r)return"Пока ты не дошёл даже от Вены до Братиславы (55 км). Осталось "+fmt(55-k,1)+" км, давай!";return"Ты мог бы дойти от "+r[1]+" до "+r[2]+" (это около "+r[0]+" км)!"}
+var views={
+today:function(){var d=day(),g=Math.min(1,d.s/S.goal),Cc=2*Math.PI*100,c=C.filter(function(x){return x[0]==S.cc})[0],t=sum(0),pr=Math.min(100,t.k/c[5]*100);
+return'<h1>👟 Шагоход</h1><div class="card"><div class="ring '+(run?"walk":"")+'"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="100" fill="none" stroke="var(--bg)" stroke-width="26"/><circle cx="120" cy="120" r="100" fill="none" stroke="var(--p)" stroke-width="26" stroke-linecap="round" stroke-dasharray="'+Cc+'" stroke-dashoffset="'+Cc*(1-g)+'"/></svg><div class="mid"><div class="shoe">👟</div><div class="big">'+fmt(d.s)+'</div><div class="mut">из '+fmt(S.goal)+' шагов</div></div></div>'
++'<div class="row" style="margin:16px 0"><div class="stat"><b>'+fmt(km(d),2)+'</b>километров</div><div class="stat"><b>'+fmt(d.s*0.04)+'</b>ккал</div></div>'
++'<div class="row"><button class="btn" onclick="start()">'+(run?"⏸ Пауза":"▶ Старт")+'</button><button class="btn alt" onclick="add(100)">+100 шагов</button></div><p class="mut" style="margin:12px 0 0;text-align:center">'+msg+'</p><p class="mut" id="dbg" style="margin:6px 0 0;text-align:center;font-size:12px"></p></div>'
++'<div class="card"><h2>'+c[1]+' Цель: '+c[2]+'</h2><div class="bar"><i style="width:'+pr+'%"></i></div><p class="mut" style="margin:8px 0 0">Пройдено '+fmt(t.k,1)+' из '+fmt(c[5])+' км ('+fmt(pr)+'%)</p></div>'},
+goal:function(){return'<h1>🌍 Выбери страну</h1><input type="search" id="q" placeholder="Найти страну…" value="'+qs+'" oninput="qs=this.value;$(\'#gr\').innerHTML=grid()"><p class="mut" style="text-align:center">Идём через всю страну из конца в конец. Длина примерная.</p><div class="grid" id="gr">'+grid()+'</div>'},
+rep:function(){var P=[[7,"Неделя"],[30,"Месяц"],[365,"Год"],[0,"Всё время"]],t=sum(per),b="",i,v=[],m=1;
+for(i=6;i>=0;i--){var d=S.days[key(i)];var s=d?d.s:0;v.push([new Date(Date.now()-i*864e5).toLocaleDateString("ru-RU",{weekday:"short"}),s]);m=Math.max(m,s)}
+b=v.map(function(x){return'<div><i style="height:'+Math.max(4,x[1]/m*85)+'px"></i>'+x[0]+'</div>'}).join("");
+return'<h1>📊 Отчёты</h1><div class="tabs">'+P.map(function(p){return'<button class="'+(p[0]==per?"on":"")+'" onclick="per='+p[0]+';render()">'+p[1]+'</button>'}).join("")+'</div><div class="card"><div class="row"><div class="stat"><b>'+fmt(t.s)+'</b>шагов</div><div class="stat"><b>'+fmt(t.k,1)+'</b>километров</div></div></div><div class="bubble">🧭 '+route(t.k)+'</div><div class="card" style="margin-top:18px"><h2>Последние 7 дней</h2><div class="chart">'+b+'</div></div>'},
+set:function(){return'<h1>⚙️ Настройки</h1><div class="card"><label>Рост, см<input type="number" min="100" max="230" value="'+S.h+'" onchange="S.h=+this.value||170;save()"></label><label>Цель на день, шагов<input type="number" min="1000" step="500" value="'+S.goal+'" onchange="S.goal=+this.value||10000;save()"></label><p class="mut" style="margin:0">Длина шага считается от роста: '+fmt(stride()*100)+' см</p></div>'
++'<div class="card"><h2>Цвета</h2><div class="sw">'+PAL.map(function(p){return'<button style="background:'+p[1]+'" class="'+(S.pal==p[0]?"on":"")+'" aria-label="'+p[0]+'" onclick="S.pal=\''+p[0]+'\';save();theme();render()"></button>'}).join("")+'</div><div class="tabs" style="margin:16px 0 0">'+[["auto","Авто"],["light","☀️ День"],["dark","🌙 Ночь"]].map(function(m){return'<button class="'+(S.mode==m[0]?"on":"")+'" onclick="S.mode=\''+m[0]+'\';save();theme();render()">'+m[1]+'</button>'}).join("")+'</div></div>'
++'<div class="card"><label>Считать расстояние по GPS<button class="tog '+(S.gps?"on":"")+'" aria-label="GPS" onclick="togGps()"></button></label><p class="mut" style="margin:0">GPS точнее на прогулках на улице. Без него расстояние берётся из шагов и роста.</p></div>'
++'<button class="btn alt" style="width:100%" onclick="resetAll()">'+(arm?"Точно сбросить? Нажми ещё раз":"Сбросить все данные")+'</button>'}};
+var qs="";
+function grid(){var t=sum(0),q=qs.trim().toLowerCase(),l=C.filter(function(c){return c[2].toLowerCase().indexOf(q)>-1});if(!q)l=l.slice().sort(function(a,b){return(b[0]==S.cc)-(a[0]==S.cc)});if(!l.length)return'<p class="mut">Ничего не найдено</p>';return l.map(function(c){var p=Math.min(100,t.k/c[5]*100);return'<button class="ct '+(c[0]==S.cc?"sel":"")+'" onclick="pick(\''+c[0]+'\')"><div class="f">'+c[1]+'</div><div style="font-weight:900;font-size:18px">'+c[2]+'</div><div class="s">'+c[3]+'</div><div class="mut" style="color:inherit;opacity:.8">'+c[4]+'</div><div class="mut" style="color:inherit">'+fmt(c[5])+' км'+(c[0]==S.cc?" · "+fmt(p)+"%":"")+'</div></button>'}).join("")}
+function togGps(){S.gps=!S.gps;save();if(run){S.gps?gpsOn():gpsOff()}render()}
+var arm=false;function resetAll(){if(!arm){arm=true;render();setTimeout(function(){arm=false;if(tab=="set")render()},4000);return}arm=false;S.days={};save();msg="Данные сброшены";render()}
+function pick(id){S.cc=id;save();render();scrollTo(0,0)}
+function render(){$("#v").innerHTML=views[tab]();$("#nav").innerHTML=[["today","👟","Сегодня"],["goal","🌍","Цель"],["rep","📊","Отчёты"],["set","⚙️","Настройки"]].map(function(t){return'<button class="'+(t[0]==tab?"on":"")+'" onclick="tab=\''+t[0]+'\';render();scrollTo(0,0)"><span>'+t[1]+'</span>'+t[2]+'</button>'}).join("")}
+theme();render();
+setInterval(function(){var e=$("#dbg");if(e)e.textContent=run?(evN?"Датчик работает: сигнал "+lv.toFixed(1)+" (событий: "+evN+")":"Датчик молчит: событий 0"):""},400);
+</script>
+</body>
+</html>
